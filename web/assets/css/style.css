@@ -699,3 +699,31 @@ footer a[href^="mailto:"]:hover { color: #fff; text-decoration: underline; }
   color: #EC5AA5;
   font: inherit;
 }
+/* ===== What We Offer:四格(电脑一排四格,平板/手机两排两格)+ 批发卡 ===== */
+.features { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.feature { display: flex; flex-direction: column; align-items: center; }
+.feature .ico { flex-shrink: 0; }
+.feature-wholesale p + p { margin-top: 6px; }
+.feature-wholesale .fw-sub { font-size: .8rem; color: #9a8fa0; flex: 1; }
+.feature-wholesale .btn-wa { margin-top: 16px; padding: 9px 18px; font-size: .85rem; gap: 7px; }
+.feature-wholesale .btn-wa svg { width: 18px; height: 18px; }
+@media (min-width: 861px) and (max-width: 1100px) {
+  .feature { padding: 30px 18px; }
+}
+@media (max-width: 860px) {
+  .features { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+}
+@media (max-width: 600px) {
+  .features { gap: 10px; }
+  .feature { padding: 18px 10px 16px; }
+  .feature:hover { transform: none; }
+  .feature .ico { width: 46px; height: 46px; margin-bottom: 10px; }
+  .feature .ico svg { width: 22px; height: 22px; }
+  .feature h3 { font-size: .95rem; line-height: 1.3; margin-bottom: 6px; }
+  .feature p { font-size: .78rem; line-height: 1.5; }
+  .feature-wholesale .fw-sub { font-size: .7rem; }
+  .feature-wholesale .btn-wa { margin-top: 12px; padding: 7px 12px; font-size: .74rem; gap: 5px; letter-spacing: 0; }
+  .feature-wholesale .btn-wa svg { width: 15px; height: 15px; }
+}
+.feature-wholesale .btn-wa { background: transparent; color: var(--pink); border: 1px solid var(--pink); }
+.feature-wholesale .btn-wa:hover { background: var(--pink); color: #fff; }
