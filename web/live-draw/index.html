@@ -817,7 +817,7 @@
         bodyContainer.innerHTML = `
           <div class="grid grid-cols-2 gap-2.5 sm:gap-3">${eventData.winners.map(w => `
             <div class="bg-gradient-to-r from-emerald-500/20 via-emerald-400/30 to-emerald-500/20 p-3 sm:p-4 rounded-lg border-2 border-emerald-400 text-center shadow-lg min-w-0">
-              <span class="text-[11px] sm:text-xs font-black text-sky-300 block mb-0.5"><span>${escapeHtml(groupLetter(w.g))} 组</span> <span>· 🎯 成功晋级</span></span>
+              <span class="text-[11px] sm:text-xs font-black text-sky-300 block mb-0.5"><span>${escapeHtml(groupLetter(w.g))} 组</span> <span>${eventData.isConsolation ? '· 🎁 安慰奖' : eventData.isFinalist ? '· 🎖️ 入围奖' : '· 🎯 成功晋级'}</span></span>
               <span class="text-lg sm:text-2xl font-black text-emerald-300 tracking-wide block truncate">${nameHtml(w.name)}</span>
               <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(maskOrder(w.orderNo) || '')}</span>
             </div>`).join('')}
@@ -1836,40 +1836,46 @@ function revealPKWinnerFromPublic() {
       const winner = (state.activeGroupMembers || []).find(m => m.displayNumber === state.triggerNumber);
       if (!winner || !members.length) return;
       const groupsN = groupCountNow(state);
+      // ★ 揭晓开始时就把这一组的结果存起来：跑马灯播完时控制台可能已经结算（票选号、组员都清空了），
+      //   这时一律用存下来的结果显示，不再读之后变动的数据（否则会出现 #undefined）
+      const snap = (() => {
+        const ri0 = state.drawRoundIndex ?? 0;
+        const rr = (state.rounds || [])[ri0] || { candidates: [] };
+        return {
+          sig, trigger: state.triggerNumber, poll: state.currentPollNumber, groups: groupsN, ri: ri0,
+          stage: DrawLogic.getRoundStage(state, ri0),
+          members: (state.activeGroupMembers || []).map(m => {
+            const c = (rr.candidates || []).find(x => String(x.id) === String(m.id)) || m;
+            return { id: String(m.id), name: c.name || m.name || '', orderNo: c.orderNo || m.orderNo || '', displayNumber: m.displayNumber, g: m.g };
+          })
+        };
+      })();
+      __lastReveal = snap;   // 万一结算比跑马灯早到，画面也能马上显示这一组的结果
       const finish = () => {
         isMarqueeRunning = false;
         __marqueeHighlightId = '';
         __marqueeHighlightIds = new Set();
         __revealDoneSig = sig;
-        {
-          const rr = (state.rounds || [])[state.drawRoundIndex ?? 0] || { candidates: [] };
-          __lastReveal = {
-            sig, trigger: state.triggerNumber, poll: state.currentPollNumber, groups: groupsN,
-            members: (state.activeGroupMembers || []).map(m => {
-              const c = (rr.candidates || []).find(x => String(x.id) === String(m.id)) || m;
-              return { id: String(m.id), name: c.name || m.name || '', orderNo: c.orderNo || m.orderNo || '', displayNumber: m.displayNumber, g: m.g };
-            })
-          };
-        }
+        if (!__lastReveal || __lastReveal.sig === sig) __lastReveal = snap;
+        const trig = snap.trigger;
         if (groupsN > 1) {
           // 🧩 多组：一个弹窗列出每组命中者
           renderPublicView();
           const box = document.getElementById('centerTriggerNumberBox');
-          if (box) { box.innerHTML = `#${state.triggerNumber}`; box.className = "pixel-number text-3xl sm:text-4xl font-black text-emerald-400 tracking-widest drop-shadow-md pixel-hit"; }
-          const wins = __lastReveal.members.filter(m => m.displayNumber === state.triggerNumber).sort((a, b) => (parseInt(a.g, 10) || 0) - (parseInt(b.g, 10) || 0));
-          __lastPkWinnerPopupKey = `pk_${state.currentPollNumber || 0}_${winner.id}_${state.triggerNumber}`;
-          showWinnerPopup({ winnerNamesKey: 'pkHit', winnerName: wins.map(w => w.name).join(' / '), orderNo: '', triggerNumber: state.triggerNumber, isElimination: false, winners: wins }, 5);
+          if (box) { box.innerHTML = `#${trig}`; box.className = "pixel-number text-3xl sm:text-4xl font-black text-emerald-400 tracking-widest drop-shadow-md pixel-hit"; }
+          const wins = snap.members.filter(m => m.displayNumber === trig).sort((a, b) => (parseInt(a.g, 10) || 0) - (parseInt(b.g, 10) || 0));
+          __lastPkWinnerPopupKey = `pk_${snap.poll || 0}_${winner.id}_${trig}`;
+          showWinnerPopup({ winnerNamesKey: 'pkHit', winnerName: wins.map(w => w.name).join(' / '), orderNo: '', triggerNumber: trig, isElimination: false, isConsolation: snap.stage === 'consolation', isFinalist: snap.stage === 'finalist', winners: wins }, 5);
           return;
         }
         renderPublicView();
         const box = document.getElementById('centerTriggerNumberBox');
-        if (box) { box.innerHTML = `#${state.triggerNumber}`; box.className = "pixel-number text-3xl sm:text-4xl font-black text-emerald-400 tracking-widest drop-shadow-md pixel-hit"; }
-        const ri = state.drawRoundIndex ?? 0;
-        const stage = DrawLogic.getRoundStage(state, ri);
+        if (box) { box.innerHTML = `#${trig}`; box.className = "pixel-number text-3xl sm:text-4xl font-black text-emerald-400 tracking-widest drop-shadow-md pixel-hit"; }
+        const stage = snap.stage;
         if (stage !== 'third' && stage !== 'final') {   // 决赛的名次弹窗在结算后出现
-          const cand = ((state.rounds[ri] || {}).candidates || []).find(c => String(c.id) === String(winner.id)) || winner;
-          __lastPkWinnerPopupKey = `pk_${state.currentPollNumber || 0}_${winner.id}_${state.triggerNumber}`;
-          showWinnerPopup({ winnerNamesKey: 'pkHit', winnerName: cand.name || '幸运买家', orderNo: cand.orderNo || '', triggerNumber: state.triggerNumber, isElimination: false, isConsolation: stage === 'consolation' }, 5);
+          const cand = snap.members.find(c => String(c.id) === String(winner.id)) || winner;
+          __lastPkWinnerPopupKey = `pk_${snap.poll || 0}_${winner.id}_${trig}`;
+          showWinnerPopup({ winnerNamesKey: 'pkHit', winnerName: cand.name || '幸运买家', orderNo: cand.orderNo || '', triggerNumber: trig, isElimination: false, isConsolation: stage === 'consolation', isFinalist: stage === 'finalist' }, 5);
         }
       };
       if (skipAnimation) { finish(); return; }
