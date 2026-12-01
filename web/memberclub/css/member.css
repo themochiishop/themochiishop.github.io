@@ -1057,8 +1057,9 @@ a.feed-btn:hover { text-decoration: none; }
 .mall-item [data-detail] { cursor: pointer; }
 .mall-item .name::after { content: " ›"; color: var(--accent); }
 
-/* 商品详情弹出框：点哪里都能关 */
-.dt-card { padding: 0; overflow-x: hidden; cursor: pointer; }
+/* 商品详情弹出框：点外面暗色区域 / ✕ 关闭；手机可以拉下顶部横杠关闭 */
+.dt-card { padding: 0; overflow-x: hidden; }
+.dt-grab { display: none; }
 .dt-card .modal-x { z-index: 3; background: rgba(11,16,32,.7); }
 .dt-ph {
   position: relative; aspect-ratio: 1 / 1; overflow: hidden;
@@ -1084,9 +1085,15 @@ body.modal-open { overflow: hidden; }
     .dt-card .modal-x { display: none; }
   #dtModal { align-items: flex-end; padding: 0; }
   .dt-card { max-width: 100%; max-height: 90vh; border-radius: 18px 18px 0 0; animation: dtUp .22s ease-out; }
-  .dt-card::before {
-    content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3;
+  /* 顶部拉动区：整个宽度、32px 高，捲动时也一直在最上面；只认上下拉，不影响图片左右滑 */
+  .dt-grab {
+    display: block; position: sticky; top: 0; z-index: 4;
+    height: 32px; margin-bottom: -32px; touch-action: none; cursor: grab;
+  }
+  .dt-grab::before {
+    content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
     width: 40px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.55);
+    box-shadow: 0 0 4px rgba(0,0,0,.35);
   }
 }
 @keyframes dtUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
