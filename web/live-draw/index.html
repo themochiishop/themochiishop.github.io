@@ -258,6 +258,27 @@
     @media (min-width: 640px) { .round-tab { font-size: 14px; padding: 6px 16px 5px; } .round-tab.active { padding-top: 8px; } }
     .folder-tab.tab-pick { background: linear-gradient(135deg, #0ea5e9, #2563eb) !important; color: #fff !important; }
 
+    /* ===== 🔍 搜索结果条：主播帮买家找名字，一眼看到几单 ===== */
+    #searchBoxWrap.has-q { width: 12rem; border-color: #f59e0b; }
+    #searchResultBar { margin: -4px 0 12px; padding: 10px 14px; border-radius: 10px; border: 2px solid #f59e0b; background: linear-gradient(90deg, rgba(120,53,15,.55), rgba(66,32,6,.75)); }
+    #searchResultBar.none { border-color: #e11d48; background: rgba(76,5,25,.7); }
+    #searchResultBar .sr-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #searchResultBar .sr-q { color: #fde68a; font-weight: 800; font-size: 15px; }
+    #searchResultBar .sr-n { color: #fbbf24; font-weight: 900; font-size: 30px; line-height: 1; text-shadow: 0 0 12px rgba(251,191,36,.45); }
+    #searchResultBar .sr-u { color: #fde68a; font-weight: 800; font-size: 15px; }
+    #searchResultBar .sr-chip { padding: 3px 10px; border-radius: 999px; font-weight: 800; font-size: 12px; white-space: nowrap; cursor: pointer; border: 1px solid; }
+    #searchResultBar .sr-chip:hover { filter: brightness(1.2); }
+    #searchResultBar .sr-clear { margin-left: auto; color: #fde68a; font-size: 12px; border: 1px solid #92400e; border-radius: 6px; padding: 2px 10px; background: transparent; }
+    #searchResultBar.none .sr-clear { color: #fda4af; border-color: #9f1239; }
+    #searchResultBar .sr-buyers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    #searchResultBar .sr-buyer { background: rgba(15,23,42,.7); border: 1px solid rgba(251,191,36,.35); border-radius: 8px; padding: 3px 10px; font-size: 13px; color: #f8fafc; font-weight: 700; }
+    #searchResultBar .sr-buyer b { color: #fbbf24; margin-left: 6px; }
+    #searchResultBar .sr-none { color: #fda4af; font-weight: 900; font-size: 16px; }
+    #searchResultBar .sr-hint { color: #fecdd3; font-size: 12px; }
+    mark.sr-mark { background: #fde047; color: #0f172a; border-radius: 3px; padding: 0 1px; }
+    @keyframes srFlash { 0%,100% { box-shadow: none; } 50% { box-shadow: 0 0 0 3px #fbbf24; } }
+    .sr-flash { animation: srFlash .45s ease-in-out 3; }
+
     /* ===== 🧩 一次投票多组：票选号在上，各组在下 ===== */
     #pkPanelBody.multi { flex-direction: column !important; gap: 14px !important; }
     #pkPanelBody.multi > div:nth-child(2) { order: 1 !important; }
@@ -567,13 +588,14 @@
                 <span class="text-[11px] sm:text-xs text-slate-300 ml-1 sm:ml-2">共 <span id="pendingNumberYellow" class="text-amber-400 font-bold text-xs sm:text-sm mx-0.5">0</span> 人</span>
               </div>
               <div class="flex items-center gap-1.5">
-              <div class="flex items-center bg-slate-900 border border-slate-700 rounded px-2 py-1 w-32 focus-within:w-48 focus-within:border-amber-400 transition-all duration-300 shadow-inner">
+              <div id="searchBoxWrap" class="flex items-center bg-slate-900 border border-slate-700 rounded px-2 py-1 w-32 focus-within:w-48 focus-within:border-amber-400 transition-all duration-300 shadow-inner">
                 <span class="text-slate-400 text-xs flex-shrink-0">🔍</span>
                 <input type="search" id="searchInput" oninput="renderPublicView()" placeholder="搜索" class="bg-transparent border-none outline-none text-xs text-slate-200 w-full ml-1.5 focus:ring-0">
               </div>
               <button type="button" onclick="openListModal('pool')" title="放大查看全部待定买家" aria-label="放大查看全部待定买家" class="zoom-btn">⤢</button>
               </div>
             </div>
+            <div id="searchResultBar" class="hidden no-i18n"></div>
             <div id="pendingGridContainer" class="overflow-x-auto pb-2"></div>
           </div>
         </div>
@@ -2094,6 +2116,7 @@ function revealPKWinnerFromPublic() {
       }
       const searchEl = document.getElementById('searchInput');
       const search = (searchEl ? searchEl.value : '').toLowerCase().trim();
+      __searchQ = search;
       const list = (activeRound.candidates || []).filter(c => (c.name || '').toLowerCase().includes(search) || (c.orderNo || '').toLowerCase().includes(search));
 
       const mainLayout = document.getElementById('main-layout-grid');
@@ -2219,6 +2242,8 @@ function revealPKWinnerFromPublic() {
       const pendingList = list.filter(c => c.status === 'pending');
       if (!activeRound.candidates || activeRound.candidates.length === 0) {
         pendingContainer.innerHTML = `<div class="text-center py-6 text-slate-500"><p class="text-3xl mb-2">📋</p><p class="text-xs">本轮抽奖名单同步中，请关注直播间...</p></div>`;
+      } else if (pendingList.length === 0 && search && (activeRound.candidates || []).some(c => c.status === 'pending')) {
+        pendingContainer.innerHTML = `<div class="text-center py-6 text-slate-500 no-i18n"><p class="text-2xl mb-2">🔍</p><p class="text-xs">${srT('本轮待定名单里没有符合的买家', 'No matching buyers waiting in this round', 'Tiada pembeli sepadan yang menunggu dalam pusingan ini')}</p></div>`;
       } else if (pendingList.length === 0) {
         pendingContainer.innerHTML = `<div class="text-center py-6 text-slate-500"><p class="text-2xl mb-2">🎉</p><p class="text-xs">本轮全员判定完毕</p></div>`;
       } else {
@@ -2284,13 +2309,82 @@ function revealPKWinnerFromPublic() {
         }).join('');
       }
       renderOutModal();
+      renderSearchBar(search, activeRound);
       updateWinnerBannerUI();
     }
 
+
+    // ===== 🔍 搜索结果条：主播帮买家找名字 =====
+    //   「本场共 N 单」= 第 1 轮名单里符合的订单（每张单一个抽奖名额）；下面按目前状态分开，点一下跳到那一区。
+    //   文字自己做好三种语言（no-i18n），不靠自动翻译。
+    var __searchQ = '';   // var：在任何画面更新之前就有值
+    function srT(zh, en, ms) { const l = (window.I18N && I18N.lang) || 'zh'; return l === 'en' ? en : l === 'ms' ? ms : zh; }
+    function srJump(sel) {
+      const el = document.querySelector(sel);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.remove('sr-flash'); void el.offsetWidth; el.classList.add('sr-flash');
+    }
+    function srClear() { const i = document.getElementById('searchInput'); if (i) { i.value = ''; i.focus(); } renderPublicView(); }
+    function renderSearchBar(q, activeRound) {
+      const bar = document.getElementById('searchResultBar');
+      const wrap = document.getElementById('searchBoxWrap');
+      if (wrap) wrap.classList.toggle('has-q', !!q);
+      if (!bar) return;
+      if (!q) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+      const hit = c => (c.name || '').toLowerCase().includes(q) || (c.orderNo || '').toLowerCase().includes(q);
+      const rounds = state.rounds || [];
+      const entries = ((rounds[0] || {}).candidates || []).filter(hit);
+      const qShow = escapeHtml(q);
+      const clear = `<button type="button" class="sr-clear" onclick="srClear()">✕ ${srT('清空', 'Clear', 'Kosongkan')}</button>`;
+      bar.classList.remove('hidden');
+      if (!entries.length) {
+        bar.classList.add('none');
+        bar.innerHTML = `<div class="sr-top"><span class="sr-none">🔍 ${srT(`找不到「${qShow}」`, `No match for "${qShow}"`, `Tiada padanan untuk "${qShow}"`)}</span>
+          <span class="sr-hint">· ${srT('请检查拼写，或输入订单号后几位', 'check the spelling, or try the last digits of the order number', 'semak ejaan, atau cuba digit akhir nombor pesanan')}</span>${clear}</div>`;
+        return;
+      }
+      bar.classList.remove('none');
+      // 目前状态（看现在打开的这一轮）
+      const cur = (activeRound.candidates || []).filter(hit);
+      const sig = (state.activeGroupIds || []).map(String).join(',') + '|' + (state.currentPollNumber || 0);
+      const revealed = sig === localNamesRevealedGroupSig && (state.pkStage === 'revealed' || localScrambleDoneGroupSig === sig);
+      const inPk = new Set(revealed ? (state.activeGroupIds || []).map(String) : []);
+      const pk = cur.filter(c => c.status === 'pending' && inPk.has(String(c.id))).length;
+      const waiting = cur.filter(c => c.status === 'pending').length - pk;
+      const passed = cur.filter(c => c.status === 'pass' && !c.rankKey).length;
+      let out = 0, won = 0;
+      rounds.forEach(r => (r.candidates || []).forEach(c => { if (!hit(c)) return; if (c.status === 'out') out++; if (c.rankKey) won++; }));
+      const chip = (n, txt, col, sel) => n ? `<span class="sr-chip" style="color:${col};border-color:${col};background:${col}22" onclick="srJump('${sel}')">${txt} ${n}</span>` : '';
+      const prizeSel = document.getElementById('publicConsolationWinnerPanel') && !document.getElementById('publicConsolationWinnerPanel').classList.contains('hidden') ? '#publicConsolationWinnerPanel' : '#passedListContainer';
+      // 符合的买家（同名合并），最多列 6 位
+      const by = new Map();
+      entries.forEach(c => { const k = String(c.name || '').trim().toLowerCase(); const o = by.get(k) || { name: c.name || '', n: 0 }; o.n++; by.set(k, o); });
+      const buyers = [...by.values()].sort((a, b) => b.n - a.n);
+      const unit = n => srT(`${n} 单`, `${n} ${n > 1 ? 'entries' : 'entry'}`, `${n} penyertaan`);
+      const buyersHtml = buyers.length > 1
+        ? `<div class="sr-buyers">${buyers.slice(0, 6).map(b => `<span class="sr-buyer">${nameHtml(b.name)}<b>${unit(b.n)}</b></span>`).join('')}${buyers.length > 6 ? `<span class="sr-buyer" style="color:#cbd5e1">${srT(`还有 ${buyers.length - 6} 位…`, `+${buyers.length - 6} more…`, `+${buyers.length - 6} lagi…`)}</span>` : ''}</div>` : '';
+      const head = buyers.length > 1
+        ? srT(`🔍「${qShow}」找到 ${buyers.length} 位买家，本场共`, `🔍 "${qShow}" · ${buyers.length} buyers ·`, `🔍 "${qShow}" · ${buyers.length} pembeli ·`)
+        : srT(`🔍「${nameHtml(buyers[0].name)}」本场共`, `🔍 "${nameHtml(buyers[0].name)}" ·`, `🔍 "${nameHtml(buyers[0].name)}" ·`);
+      bar.innerHTML = `<div class="sr-top"><span class="sr-q">${head}</span><span class="sr-n">${entries.length}</span><span class="sr-u">${srT('单', entries.length > 1 ? 'entries' : 'entry', 'penyertaan')}</span>
+          ${chip(pk, srT('🔥 PK中', '🔥 In PK', '🔥 Dalam PK'), '#f59e0b', '#publicActiveGroupDisplay')}
+          ${chip(waiting, srT('⏳ 待PK', '⏳ Waiting', '⏳ Menunggu'), '#e2e8f0', '#pendingGridContainer')}
+          ${chip(passed, srT('🏆 已晋级', '🏆 Advanced', '🏆 Mara'), '#34d399', '#passedListContainer')}
+          ${chip(won, srT('🎁 已得奖', '🎁 Won', '🎁 Menang'), '#38bdf8', prizeSel)}
+          ${chip(out, srT('❌ 已淘汰', '❌ Out', '❌ Tersingkir'), '#fb7185', '#outListContainer')}${clear}</div>${buyersHtml}`;
+    }
     // 前台订单号只显示前 6 位日期（搜索仍可用完整订单号）
     function maskOrder(o) { return DrawLogic.maskOrder(o); }
     // 买家名字：不翻译
-    function nameHtml(x) { return `<span translate="no">${escapeHtml(x)}</span>`; }
+    function nameHtml(x) {
+      const q = __searchQ;
+      if (!q) return `<span translate="no">${escapeHtml(x)}</span>`;
+      const raw = String(x == null ? '' : x), low = raw.toLowerCase();
+      let out = '', i = 0, j;
+      while ((j = low.indexOf(q, i)) !== -1) { out += escapeHtml(raw.slice(i, j)) + `<mark class="sr-mark">${escapeHtml(raw.slice(j, j + q.length))}</mark>`; i = j + q.length; }
+      return `<span translate="no">${out + escapeHtml(raw.slice(i))}</span>`;
+    }
     // —— 淘汰区放大 ——
     let __listModalKind = 'out';   // 'out' 淘汰区 | 'pool' 本轮待定买家池
     let __poolPkIds = new Set();   // 名单池里已公开的 PK 中买家
