@@ -715,16 +715,18 @@ a.home-feed:hover { text-decoration: none; border-color: var(--accent); }
 }
 .ending-line { font-size: .72rem; color: var(--warn); font-weight: 700; }
 
-/* ---------- 🔒 未开放：图片盖一层灰色 ---------- */
+/* ---------- 🔒 未开放 / 已下架：图片保持原色，盖一层淡淡的暗色 + 中间一条横条（2026-12-03）----------
+   pointer-events: none → 不挡手指：详情里照样可以左右滑图、点箭头 / 圆点、点图放大；横条固定在图片框中间，不跟着图片滑 */
 .lock-overlay {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 6px;
-  background: rgba(11,16,32,.42);
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0;
+  background: rgba(11,16,32,.16); pointer-events: none;
 }
 .lock-overlay .lock-label {
-  background: rgba(19,26,46,.92); border: 1px solid var(--line); color: var(--text); border-radius: 999px;
-  padding: 5px 12px; font-size: .78rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums;
+  width: 100%; background: rgba(13,18,36,.78); color: #fff; border-radius: 0;
+  border-top: 1px solid rgba(244,114,182,.6); border-bottom: 1px solid rgba(244,114,182,.6);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  padding: 9px 10px; font-size: .78rem; font-weight: 800; letter-spacing: .02em; text-align: center; font-variant-numeric: tabular-nums;
 }
-.shop-item.locked .ph img { filter: grayscale(.85); }
 .shop-item.locked .btn:disabled { background: var(--card2); color: var(--muted); border: 1px solid var(--line); opacity: 1; }   /* 未开放：兑换按钮变灰 */
 
 /* 首页你好框：手机上也往右缩进（和电脑端一样） */
@@ -732,7 +734,7 @@ a.home-feed:hover { text-decoration: none; border-color: var(--accent); }
   .home-top .home-hero > div { padding-left: 10px; }
   .ending-badge { font-size: .62rem; padding: 2px 6px; top: 4px; left: 4px; }
   .ending-line { font-size: .66rem; }
-  .lock-overlay .lock-label { font-size: .66rem; padding: 4px 8px; }
+  .lock-overlay .lock-label { font-size: .66rem; padding: 6px 6px; }
 }
 
 /* ---------- 弹出框 ---------- */
@@ -1068,7 +1070,7 @@ a.feed-btn:hover { text-decoration: none; }
 }
 .dt-ph:has(img) { aspect-ratio: auto; }
 .dt-ph img { width: 100%; height: auto; max-height: 60vh; object-fit: contain; display: block; }
-.dt-ph.locked img { filter: grayscale(.85); }
+/* 详情图片：未开放也保持原色（不再变灰） */
 .dt-info { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; }
 .dt-info h2 { font-size: 1.1rem; margin: 0; }
 .dt-short { font-weight: 600; font-size: .9rem; }
