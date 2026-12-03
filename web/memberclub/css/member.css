@@ -1226,6 +1226,25 @@ body.preview-mode .toast { bottom: 72px; }
 @media (prefers-reduced-motion: reduce) { .live-dot, .bell.is-live::after { animation: none; } }
 
 /* 🔗 中奖奖品合并寄出 */
+/* 📦 同一个包裹（合并寄出）合成一张卡（2026-12-03） */
+.pz-group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pz-group-pill { font-size: .78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+  background: rgba(168,85,247,.16); border: 1px dashed rgba(196,148,255,.6); color: #e9d5ff; }
+.pz-group-head .tag { margin-left: auto; }
+.pz-group-items { border: 1px solid rgba(255,255,255,.08); border-radius: 12px; overflow: hidden; }
+.pz-group-items .gi { display: flex; gap: 10px; align-items: center; padding: 9px 10px; }
+.pz-group-items .gi + .gi { border-top: 1px solid rgba(255,255,255,.07); }
+.pz-group-items .gi img, .pz-group-items .gi-ico { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; cursor: zoom-in; }
+.pz-group-items .gi-ico { display: flex; align-items: center; justify-content: center; font-size: 1.3rem; background: rgba(255,255,255,.06); cursor: default; }
+.pz-group-items .gi-body { min-width: 0; }
+.pz-group-items .nm { font-weight: 700; font-size: .9rem; line-height: 1.3; overflow-wrap: anywhere; }
+.pz-group-items .mt { font-size: .74rem; opacity: .65; margin-top: 2px; }
+.pz-group-items .no { margin-left: auto; font-size: .7rem; opacity: .55; font-family: ui-monospace, monospace; align-self: flex-start; white-space: nowrap; }
+.pz-group-note { margin-top: 8px; }
+:root[data-theme="light"] .pz-group-pill { background: #f3e8ff; border-color: #c084fc; color: #7e22ce; }
+:root[data-theme="light"] .pz-group-items { border-color: rgba(0,0,0,.08); }
+:root[data-theme="light"] .pz-group-items .gi + .gi { border-top-color: rgba(0,0,0,.06); }
+:root[data-theme="light"] .pz-group-items .gi-ico { background: rgba(0,0,0,.04); }
 .pz-bundle { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; font-size: .82rem; background: rgba(124,92,255,.12); border: 1px dashed rgba(124,92,255,.45); }
 
 /* ---------- 🎨 商品款式：左右滑动 + 1/5 ---------- */
