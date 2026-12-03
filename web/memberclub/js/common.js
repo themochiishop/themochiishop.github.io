@@ -1097,6 +1097,12 @@ function buildEvents() {
     const end = p.status === "unclaimed" ? prizeDeadline(p) : null;
     if (end && end > now) ev.push({ time: new Date(end.getTime() - PRIZE_REMIND_DAYS * 86400000), icon: "⏰",
       title: t("notif.prizeExpiring", v), detail: t("pz.deadline", { d: fmtDate(end) }), link: "prizes.html" });
+    // 🔔 店主按「再通知一次」/「改发给另一位会员」：再出现一则新的提醒（2026-12-04）
+    const rm = toDate(p.remindedAt);
+    if (rm && p.status === "unclaimed") ev.push({ time: rm, icon: "🔔", title: t("notif.prizeRemind", v),
+      detail: (() => { const e2 = prizeDeadline(p); return e2 ? t("pz.deadline", { d: fmtDate(e2) }) : t("notif.prizeWonDetail"); })(), link: "prizes.html" });
+    if (rm && p.status === "shipped" && (!sh || rm - sh > 60000)) ev.push({ time: rm, icon: "🚚", title: t("notif.prizeShipped", v),
+      detail: p.shipping ? [p.shipping.carrierName, p.shipping.trackingNo].filter(Boolean).join(" · ") : "", link: "prizes.html" });
     const done = toDate(p.completedAt);
     if (done && p.autoCompleted) ev.push({ time: done, icon: "✅", title: t("notif.prizeAutoDone", v), detail: "", link: "prizes.html" });
   });
