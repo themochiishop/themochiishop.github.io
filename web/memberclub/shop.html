@@ -60,6 +60,12 @@
       <div id="dtBody"></div>
     </div>
   </div>
+  <!-- 🔍 点商品图全屏放大 -->
+  <div id="zoomView" class="zoom-view hidden" role="dialog" aria-modal="true">
+    <button type="button" class="zv-x" aria-label="close">✕</button>
+    <span class="zv-count"></span>
+    <div class="zv-track"></div>
+  </div>
   <script type="module">
     import { db } from "./js/firebase-config.js";
     import {
@@ -213,6 +219,12 @@
       // 🎨 款式（后台「商城奖品」设定）：照顺序排好
       const varsOf = r => r.type === "coupon" ? [] : Object.entries(r.variants || {}).map(([id, v]) => ({ id, ...v }))
         .filter(v => v.name).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      // 📷 更多商品图：封面（主图）+ 更多商品图，最多 9 张；有款式的商品不用（左右滑是看款式）
+      const galOf = r => {
+        if (r.type === "coupon" || varsOf(r).length || !Array.isArray(r.gallery)) return [];
+        const more = r.gallery.filter(u => typeof u === "string" && /^(https:|data:image\/)/.test(u)).slice(0, 8);
+        return more.length ? [r.image, ...more].filter(Boolean) : [];
+      };
       // 📦 库存：有款式的奖品，总库存 = 各款式库存加起来（有一款不限库存 = 不限）；没有款式的用奖品本身的库存
       function stockOf(r) {
         const vs = varsOf(r);
@@ -241,6 +253,22 @@
         sl.querySelector(".vcount").textContent = i ? `${i}/${n - 1}` : t("rw.variantsN", { n: n - 1 });
         syncStockLine(sl);
       }, true);
+      // 📷 更多商品图：滑动时更新 2/5 和小圆点
+      function syncGal(sl) {
+        const tr = sl.querySelector(".gtrack"), n = tr.children.length;
+        const i = Math.max(0, Math.min(n - 1, Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth))));
+        sl.dataset.idx = i;
+        sl.querySelector(".gcount").textContent = `${i + 1}/${n}`;
+        sl.querySelectorAll(".gdots i").forEach((d, k) => d.classList.toggle("on", k === i));
+      }
+      document.addEventListener("scroll", e => {
+        const tr = e.target.closest && e.target.closest(".gtrack");
+        if (tr) syncGal(tr.parentElement);
+      }, true);
+      function galTo(sl, dir) {
+        const tr = sl.querySelector(".gtrack");
+        tr.scrollBy({ left: dir * tr.clientWidth, behavior: "smooth" });
+      }
       function slideTo(sl, dir) {
         const tr = sl.querySelector(".vtrack");
         tr.scrollBy({ left: dir * tr.clientWidth, behavior: "smooth" });
@@ -283,18 +311,28 @@
         // 📦 已兑完印章：整个奖品卖完盖在图片上；只有某一款卖完就盖在那一款的图片上
         const stamp = `<span class="so-stamp" aria-hidden="true">${esc(t("rw.soldOut"))}<small>SOLD OUT</small></span>`;
         const allOut = soldOut && !r.ciOnly;
-        const pic = `${vs.length ? `<div class="vslider" data-vs="${esc(r.id)}" data-idx="0">
-            <div class="vtrack">${[{ image: r.image, name: "" }, ...vs].map((v, i) => `<div class="vslide" data-stk="${r.ciOnly ? "" : i ? (typeof v.stock === "number" ? Math.max(v.stock, 0) : "") : (stock ?? "")}">${one(v.image || (i ? "" : r.image), v.name || r.name)}${i && !allOut && typeof v.stock === "number" && v.stock <= 0 ? stamp : ""}${i ? `<span class="vname">${esc(v.name)}${typeof v.stock === "number" && v.stock <= 0 ? " · " + esc(t("rw.soldOut")) : ""}</span>` : ""}</div>`).join("")}</div>
-            <button type="button" class="vnav prev" data-vnav="-1" aria-label="prev">‹</button><button type="button" class="vnav next" data-vnav="1" aria-label="next">›</button>
-            <span class="vcount">${esc(t("rw.variantsN", { n: vs.length }))}</span></div>` : one(r.image, r.name)}
+        // 📷 更多商品图（只给没有款式的商品）：卡片只显示封面 + 「🖼 N」；详情里左右滑看全部
+        const gal = galOf(r);
+        const overlays = `
           ${lockOverlayHTML(r)}
           ${allOut ? stamp : ""}
           ${r.ciOnly ? `<span class="ci-only-tag"><img src="img/ci-badge.png" alt="">${esc(t("shop.ciOnlyTag"))}</span>` : ""}
           ${es ? `<span class="ending-badge">⏰ ${esc(es.label)}</span>` : ""}`;
+        const galBadge = gal.length > 1 ? `<span class="gal-badge" aria-hidden="true">🖼 ${gal.length}</span>` : "";
+        const galPic = gal.length > 1 ? `<div class="gslider" data-gal="${esc(r.id)}" data-idx="0">
+            <div class="gtrack">${gal.map((u, i) => `<div class="gslide"><img src="${esc(u)}" alt="${esc(r.name)}" ${i ? `loading="lazy"` : ""}></div>`).join("")}</div>
+            <button type="button" class="vnav prev" data-gnav="-1" aria-label="prev">‹</button><button type="button" class="vnav next" data-gnav="1" aria-label="next">›</button>
+            <span class="vcount gcount">1/${gal.length}</span>
+            <div class="gdots" aria-hidden="true">${gal.map((_, i) => `<i${i ? "" : ` class="on"`}></i>`).join("")}</div></div>` : "";
+        const pic = `${vs.length ? `<div class="vslider" data-vs="${esc(r.id)}" data-idx="0">
+            <div class="vtrack">${[{ image: r.image, name: "" }, ...vs].map((v, i) => `<div class="vslide" data-stk="${r.ciOnly ? "" : i ? (typeof v.stock === "number" ? Math.max(v.stock, 0) : "") : (stock ?? "")}">${one(v.image || (i ? "" : r.image), v.name || r.name)}${i && !allOut && typeof v.stock === "number" && v.stock <= 0 ? stamp : ""}${i ? `<span class="vname">${esc(v.name)}${typeof v.stock === "number" && v.stock <= 0 ? " · " + esc(t("rw.soldOut")) : ""}</span>` : ""}</div>`).join("")}</div>
+            <button type="button" class="vnav prev" data-vnav="-1" aria-label="prev">‹</button><button type="button" class="vnav next" data-vnav="1" aria-label="next">›</button>
+            <span class="vcount">${esc(t("rw.variantsN", { n: vs.length }))}</span></div>` : one(gal[0] || r.image, r.name) + galBadge}${overlays}`;
+        const dtPic = galPic ? galPic + overlays : pic;
         // 积分：签到达人专属的不显示积分，改成「签到达人奖励」
         const cost = r.ciOnly ? `<div class="cost ci-only-cost">${esc(t("shop.ciOnlyTag"))}</div>`
           : `<div class="cost">${t("unit.pts", { n: Number(r.cost).toLocaleString() })}</div>`;
-        return { kind: r.type === "coupon" ? "coupon" : "gift", soldOut: soldOut && !r.ciOnly, locked, btn, subs, limitLine, pic, cost };
+        return { kind: r.type === "coupon" ? "coupon" : "gift", soldOut: soldOut && !r.ciOnly, locked, btn, subs, limitLine, pic, dtPic, cost };
       }
 
       // ⚡ 实时更新重画时，保留每个款式图片正在看的那一张（不跳回主图）
@@ -346,7 +384,16 @@
             </div>`;
         }).join("") : `<p class="empty">${t("rw.none")}</p>`;
         restoreSlides($("rewardGrid"), keepGrid);
-        if (dtId) { openDetail(dtId); restoreSlides($("dtBody"), keepDt); }   // 详情开着的话也一起更新
+        const keepGal = (() => { const g = $("dtBody").querySelector(".gslider"); return g ? +g.dataset.idx || 0 : 0; })();
+        if (dtId) {
+          openDetail(dtId); restoreSlides($("dtBody"), keepDt);
+          const g = $("dtBody").querySelector(".gslider");   // 📷 也留在正在看的那一张
+          if (g && keepGal) {
+            const tr = g.querySelector(".gtrack");
+            tr.style.scrollSnapType = "none"; tr.scrollLeft = keepGal * tr.clientWidth; syncGal(g);
+            requestAnimationFrame(() => { tr.style.scrollSnapType = ""; });
+          }
+        }   // 详情开着的话也一起更新
         startLockTicker(id => rewards.find(x => x.id === id), render);   // 倒数，时间到自动开放
       }
 
@@ -360,7 +407,7 @@
         dtId = id;
         const s = cardState(r);
         $("dtBody").innerHTML = `
-          <div class="dt-ph type-${s.kind}${s.locked ? " locked" : ""}">${s.pic}</div>
+          <div class="dt-ph type-${s.kind}${s.locked ? " locked" : ""}">${s.dtPic}</div>
           <div class="dt-info">
             <h2>${esc(r.name)}</h2>
             ${r.shortDesc ? `<div class="dt-short">${esc(r.shortDesc)}</div>` : ""}
@@ -377,13 +424,88 @@
       function closeDetail(fromBack = false) {
         if (!dtId) return;
         dtId = null;
+        if (zvOpen) closeZoom(true);
         $("dtModal").classList.add("hidden");
         const dc = $("dtModal").querySelector(".dt-card");   // 清掉拉动时留下的位置
         dc.style.transform = dc.style.transition = dc.style.animation = "";
         document.body.classList.remove("modal-open");
         if (!fromBack && history.state && history.state.dt) history.back();   // 把多记的那一步拿掉
       }
-      window.addEventListener("popstate", () => closeDetail(true));
+
+      // ---------- 🔍 点图片全屏放大：左右滑换张、两指放大、点两下放大 / 还原、✕ 或「返回」关闭 ----------
+      let zvOpen = false, zvSkipPop = false;
+      function openZoom(urls, start) {
+        const box = $("zoomView");
+        box.querySelector(".zv-track").innerHTML = urls.map(u => `<div class="zv-item"><img src="${esc(u)}" alt="" draggable="false"></div>`).join("");
+        box.querySelector(".zv-count").textContent = urls.length > 1 ? `${start + 1}/${urls.length}` : "";
+        box.classList.remove("hidden");
+        const tr = box.querySelector(".zv-track");
+        tr.style.scrollSnapType = "none"; tr.scrollLeft = start * tr.clientWidth;
+        requestAnimationFrame(() => { tr.style.scrollSnapType = ""; });
+        zvOpen = true;
+        history.pushState({ zv: 1 }, "");
+      }
+      function closeZoom(fromBack = false) {
+        if (!zvOpen) return;
+        zvOpen = false;
+        $("zoomView").classList.add("hidden");
+        $("zoomView").querySelector(".zv-track").innerHTML = "";
+        if (!fromBack && history.state && history.state.zv) { zvSkipPop = true; history.back(); }
+      }
+      (() => {
+        const box = $("zoomView"), tr = box.querySelector(".zv-track");
+        let img = null, sc = 1, x = 0, y = 0, lastTap = 0;
+        const pts = new Map();
+        let pinch = null, pan = null;
+        const apply = () => { if (img) { img.style.transform = `translate(${x}px, ${y}px) scale(${sc})`; img.classList.toggle("zoomed", sc > 1); } };
+        const reset = () => { if (img) { sc = 1; x = y = 0; apply(); img.style.transform = ""; } img = null; tr.style.overflowX = ""; };
+        tr.addEventListener("scroll", () => {
+          const n = tr.children.length, i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth));
+          if (n > 1) box.querySelector(".zv-count").textContent = `${i + 1}/${n}`;
+        });
+        box.addEventListener("click", e => {
+          if (e.target.closest(".zv-x") || (!e.target.closest("img") && sc === 1)) { reset(); closeZoom(); }
+        });
+        tr.addEventListener("pointerdown", e => {
+          const t = e.target.closest(".zv-item img");
+          if (!t) return;
+          if (img && img !== t) reset();
+          img = t;
+          pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pts.size === 2) {
+            const [a, b] = [...pts.values()];
+            pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, sc };
+            tr.style.overflowX = "hidden";   // 放大时不要滑到下一张
+          } else if (sc > 1) pan = { x0: e.clientX - x, y0: e.clientY - y };
+          // 点两下：放大 2.5 倍 / 还原
+          if (pts.size === 1 && e.timeStamp - lastTap < 300) {
+            if (sc > 1) { reset(); } else { img = t; sc = 2.5; x = y = 0; apply(); tr.style.overflowX = "hidden"; }
+            lastTap = 0;
+          } else lastTap = e.timeStamp;
+        });
+        tr.addEventListener("pointermove", e => {
+          if (!pts.has(e.pointerId)) return;
+          pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pinch && pts.size === 2) {
+            const [a, b] = [...pts.values()];
+            sc = Math.max(1, Math.min(4, pinch.sc * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d));
+            apply();
+          } else if (pan && sc > 1) { x = e.clientX - pan.x0; y = e.clientY - pan.y0; apply(); }
+        });
+        const up = e => {
+          pts.delete(e.pointerId);
+          if (pts.size < 2) pinch = null;
+          if (!pts.size) pan = null;
+          if (sc <= 1.02 && !pts.size) reset();
+        };
+        tr.addEventListener("pointerup", up);
+        tr.addEventListener("pointercancel", up);
+      })();
+      window.addEventListener("popstate", () => {
+        if (zvSkipPop) { zvSkipPop = false; return; }
+        if (zvOpen) { closeZoom(true); return; }   // 🔍 放大看开着：「返回」只关放大
+        closeDetail(true);
+      });
       // 点图片 / 文字不会再关掉（滑图片时很容易误触）
       $("dtModal").addEventListener("click", e => {
         if (e.target === $("dtModal") || e.target.closest("#dtClose")) closeDetail();
@@ -479,6 +601,14 @@
       });
       // 详情里的「兑换」
       $("dtBody").addEventListener("click", e => {
+        const gn = e.target.closest("[data-gnav]");
+        if (gn) { e.stopPropagation(); galTo(gn.closest(".gslider"), +gn.dataset.gnav); return; }
+        // 🔍 点图片：全屏放大看（滑动不会触发 click，只有点一下才会）
+        const zi = e.target.closest(".dt-ph img");
+        if (zi && !zi.closest(".ci-only-tag")) {
+          const imgs = [...$("dtBody").querySelectorAll(".dt-ph .gslide img, .dt-ph .vslide img, .dt-ph > img")];
+          if (imgs.length) { openZoom(imgs.map(x => x.currentSrc || x.src), Math.max(0, imgs.indexOf(zi))); return; }
+        }
         const nv = e.target.closest("[data-vnav]");
         if (nv) { e.stopPropagation(); slideTo(nv.closest(".vslider"), +nv.dataset.vnav); return; }
         const b = e.target.closest("[data-redeem]");
