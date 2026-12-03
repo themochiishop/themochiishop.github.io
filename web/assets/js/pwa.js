@@ -147,6 +147,7 @@
     if (!standalone) return;
     if (document.getElementById("topbar") || document.getElementById("menu")) return;   // club 顶部导航 / 商店导航
     if (/^\/memberclub\/(index\.html)?$/.test(path)) return;               // App 的起始页（登录页）
+    if (/^\/live-draw(\/|$)/.test(path)) return;                          // 抽奖大屏：全屏直播用，不要返回键
     var b = document.createElement("button");
     b.type = "button";
     b.className = "pwa-back";
