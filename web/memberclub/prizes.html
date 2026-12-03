@@ -252,7 +252,9 @@
         history.replaceState(null, "", location.pathname);
       });
 
-      function prizeLi(p) {
+      // grp：同一个包裹（合并寄出、状态一样）的全部奖品 → 一张卡显示（2026-12-03）
+      function prizeLi(p, grp) {
+        const multi = !!(grp && grp.length > 1);
         const step = PZ_STEP[p.status] ?? 0;
         const sh = p.shipping || {};
         const url = /^https:\/\//i.test(sh.trackingUrl || "") ? sh.trackingUrl : "";
@@ -267,13 +269,21 @@
               </div>`).join("")}
           </div>` : "";
         const dlv = p.delivery === "separate" ? "separate" : "withOrder";
-        const deadline = prizeDeadline(p);
+        const deadline = multi ? grp.map(prizeDeadline).filter(Boolean).sort((a, b) => a - b)[0] : prizeDeadline(p);
         const left = deadline ? (deadline - Date.now()) / 86400000 : 99;
         // 🔗 合并寄出：同一组的其他奖品
         const sib = bundleOf(p).filter(x => x.id !== p.id);
         const toClaim = p.status === "unclaimed" ? bundleOf(p).filter(x => x.status === "unclaimed").length : 0;
         return `
           <li id="p-${esc(p.id)}" class="redeem-li gift-item pz-item pz-${esc(p.status)}">
+            ${multi ? `
+            <div class="pz-group-head"><span class="pz-group-pill">📦 ${esc(t("pz.groupN", { n: grp.length }))}</span><span class="tag ${PZ_TAG[p.status] || ""}">${t("pz.st." + p.status)}</span></div>
+            <div class="pz-group-items">${grp.map(x => `
+              <div class="gi">${x.prizeImage ? `<img src="${esc(x.prizeImage)}" alt="" loading="lazy" data-zoom>` : `<span class="gi-ico">🏆</span>`}
+                <div class="gi-body"><div class="nm">${esc(x.prizeName)}</div><div class="mt">${x.drawMonth ? esc(t("pz.from", { m: x.drawMonth })) : fmtDate(toDate(x.createdAt))}</div></div>
+                <span class="no">${redeemCode(x.id)}</span></div>`).join("")}
+            </div>
+            ${p.note ? `<div class="meta pz-group-note">💬 ${esc(tn(p.note, p.noteI18n))}</div>` : ""}` : `
             <div class="redeem-row">
               ${p.prizeImage ? `<img class="redeem-thumb" src="${esc(p.prizeImage)}" alt="" loading="lazy" data-zoom>` : `<span class="redeem-thumb">🏆</span>`}
               <div class="redeem-body">
@@ -284,9 +294,9 @@
                 <div class="meta">${p.drawMonth ? esc(t("pz.from", { m: p.drawMonth })) + " · " : ""}${fmtDate(toDate(p.createdAt))}</div>
                 ${p.legacy ? `<div class="meta">📦 ${esc(t("pz.legacyNote"))}</div>` : p.note ? `<div class="meta">💬 ${esc(tn(p.note, p.noteI18n))}</div>` : ""}
               </div>
-            </div>
+            </div>`}
             ${bar}
-            ${sib.length ? `<div class="pz-bundle">🔗 ${esc(t("pz.bundle", { names: sib.map(x => x.prizeName).join("、") }))}</div>` : ""}
+            ${sib.length && !multi ? `<div class="pz-bundle">🔗 ${esc(t("pz.bundle", { names: sib.map(x => x.prizeName).join("、") }))}</div>` : ""}
             <div class="pz-dlv">
               <span class="pz-dlv-ico">${dlv === "separate" ? "🚚" : "📦"}</span>
               <div><b>${t("pz.dlv." + dlv)}</b><div class="muted">${t("pz.dlv." + dlv + "Sub")}</div></div>
@@ -308,11 +318,23 @@
             ${p.status === "completed" && p.autoCompleted ? `<div class="muted gift-auto">✅ ${esc(t("gift.autoDone"))}</div>` : ""}
             ${p.status === "cancelled" ? (p.autoExpired ? `<div class="meta">⏰ ${esc(t("pz.expiredNote"))}</div>` : p.cancelNote ? `<div class="meta">${esc(t("rw.note"))}${esc(tn(p.cancelNote, p.cancelNoteI18n))}</div>` : "") : ""}
             ${p.status === "unclaimed" ? `<button class="btn btn-primary gift-confirm pz-claim" data-claim="${esc(p.id)}">${toClaim > 1 ? t("pz.claimAll", { n: toClaim }) : t("pz.claim")}</button>` : ""}
-            ${p.status === "shipped" ? `<button class="btn btn-primary gift-confirm" data-got="${esc(p.id)}">${t("pz.receivedBtn")}</button>` : ""}
+            ${p.status === "shipped" ? `<button class="btn btn-primary gift-confirm" data-got="${esc(multi ? grp.map(x => x.id).join(",") : p.id)}">${multi ? t("pz.receivedAll", { n: grp.length }) : t("pz.receivedBtn")}</button>` : ""}
           </li>`;
       }
 
       const bundleOf = p => p.bundleId ? prizes.filter(x => x.bundleId === p.bundleId && x.status !== "cancelled") : [p];
+      // 同一个包裹合成一张卡：同一组、整组状态和配送方式都一样才合并（状态不一样就照旧分开显示）
+      function groupedLi(list) {
+        const seen = new Set();
+        return list.map(p => {
+          if (seen.has(p.id)) return "";
+          const all = bundleOf(p);
+          const grp = p.bundleId && all.length > 1 && all.every(x => x.status === p.status && x.delivery === p.delivery)
+            ? list.filter(x => x.bundleId === p.bundleId && x.status === p.status) : [p];
+          grp.forEach(x => seen.add(x.id));
+          return prizeLi(p, grp);
+        }).join("");
+      }
 
       function renderPrizes() {
         const active = prizes.filter(p => ["unclaimed", "claimed", "approved", "shipped"].includes(p.status));
@@ -326,11 +348,11 @@
         $("pzEmpty").classList.toggle("hidden", active.length > 0 || sgActive() > 0);
         $("pzEmptyTitle").textContent = t(prizes.length ? "pzp.emptyTitleNone" : "pzp.emptyTitle");
         renderPending();
-        $("prizeList").innerHTML = active.map(prizeLi).join("");
+        $("prizeList").innerHTML = groupedLi(active);
         $("prizeList").classList.toggle("hidden", !active.length);
         $("prizePast").classList.toggle("hidden", !past.length);
         $("prizePast").querySelector("summary").textContent = t("pz.past", { n: past.length });
-        $("prizePast").querySelector("ul").innerHTML = past.map(prizeLi).join("");
+        $("prizePast").querySelector("ul").innerHTML = groupedLi(past);
         if (location.hash === "#prizes" && prizes.length) {
           setTimeout(() => $("prizes").scrollIntoView({ behavior: "smooth", block: "start" }), 200);
           history.replaceState(null, "", location.pathname);
@@ -348,11 +370,12 @@
         }
         if (claim) openClaim(claim);
         if (got) {
-          const p = prizes.find(x => x.id === got);
-          if (!p || !confirm(t("pz.receivedConfirm", { name: p.prizeName }))) return;
+          // 合并的卡：一次确认整个包裹
+          const list = got.split(",").map(id => prizes.find(x => x.id === id)).filter(x => x && x.status === "shipped");
+          if (!list.length || !confirm(t("pz.receivedConfirm", { name: list.map(x => x.prizeName).join("、") }))) return;
           b.disabled = true;
           try {
-            await updateDoc(doc(db, "prizeWins", got), { status: "completed", completedAt: serverTimestamp() });
+            for (const x of list) await updateDoc(doc(db, "prizeWins", x.id), { status: "completed", completedAt: serverTimestamp() });
           } catch (err) { alert(t("pz.fail") + err.message); b.disabled = false; }
         }
       });
@@ -370,7 +393,7 @@
         $("pzModal").querySelector("h2").textContent = t(edit ? "gift.editAddr" : "pz.claimTitle");
         $("pzSubmit").textContent = t(edit ? "prof.save" : "pz.claimBtn");
         const sep = p.delivery === "separate";
-        const group = edit ? [p] : bundleOf(p).filter(x => x.status === "unclaimed");
+        const group = edit ? bundleOf(p).filter(x => x.status === p.status && x.delivery === p.delivery) : bundleOf(p).filter(x => x.status === "unclaimed");
         $("pzInfo").innerHTML = group.map(x => `
           <div class="redeem-row" style="margin-top:6px">
             ${x.prizeImage ? `<img class="redeem-thumb" src="${esc(x.prizeImage)}" alt="">` : `<span class="redeem-thumb">🏆</span>`}
@@ -403,7 +426,9 @@
         $("pzSubmit").disabled = true;
         try {
           // 🔗 合并寄出：同一组还没领取的奖品一起领取（用同一个地址）
-          const ids = pzEdit ? [pzId] : bundleOf(p).filter(x => x.status === "unclaimed" && x.delivery === p.delivery).map(x => x.id);
+          // 改地址：同一个包裹（同组、同状态）一起改
+          const ids = pzEdit ? bundleOf(p).filter(x => x.status === p.status && x.delivery === p.delivery).map(x => x.id)
+            : bundleOf(p).filter(x => x.status === "unclaimed" && x.delivery === p.delivery).map(x => x.id);
           if (!ids.includes(pzId)) ids.unshift(pzId);
           for (const id of ids) await updateDoc(doc(db, "prizeWins", id), data);
           $("pzModal").classList.add("hidden");
