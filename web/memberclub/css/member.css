@@ -1516,3 +1516,28 @@ body.preview-mode .toast { bottom: 72px; }
 .ckl .act { flex: none; }
 .ckl .act .btn { width: auto; padding: 6px 12px; font-size: .78rem; margin: 0; }
 .ckl .act .pill { font-size: .72rem; font-weight: 800; color: var(--accent); white-space: nowrap; }
+
+/* 📷 更多商品图（2026-12-03，只给没有款式的商品）：卡片右上「🖼 N」；详情里左右滑看 */
+.gal-badge { position: absolute; right: 6px; top: 6px; z-index: 2; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; font-size: .68rem; font-weight: 800; pointer-events: none; }
+.gslider { position: relative; width: 100%; height: 100%; aspect-ratio: 1 / 1; }
+.dt-ph:has(.gslider) { aspect-ratio: 1 / 1; }
+.gtrack { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.gtrack::-webkit-scrollbar { display: none; }
+.gslide { position: relative; flex: 0 0 100%; height: 100%; scroll-snap-align: start; }
+.dt-ph .gslide img { width: 100%; height: 100%; max-height: none; object-fit: cover; cursor: zoom-in; }
+.dt-ph > img, .dt-ph .vslide img { cursor: zoom-in; }
+.gslider:hover .vnav { opacity: 1; }
+.gdots { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 5px; pointer-events: none; }
+.gdots i { width: 6px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.6); box-shadow: 0 0 2px rgba(0,0,0,.4); transition: width .2s; }
+.gdots i.on { width: 16px; background: #ff6fae; }
+
+/* 🔍 全屏放大看 */
+.zoom-view { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.94); }
+.zoom-view.hidden { display: none; }
+.zv-track { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.zv-track::-webkit-scrollbar { display: none; }
+.zv-item { flex: 0 0 100%; height: 100%; scroll-snap-align: start; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.zv-item img { max-width: 100%; max-height: 100%; object-fit: contain; touch-action: pan-x; user-select: none; -webkit-user-select: none; transform-origin: center; transition: transform .05s linear; }
+.zv-item img.zoomed { touch-action: none; }
+.zv-x { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 1.1rem; cursor: pointer; }
+.zv-count { position: absolute; top: max(18px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 2; color: #fff; font-size: .85rem; font-weight: 700; }
