@@ -162,7 +162,7 @@ export function compressImage(file, max = 720) {
 // ---------- 📦 实体奖品：收货地址、运输公司、进度 ----------
 // 🏆 中奖奖品（和 Apps Script prize-watch.gs、后台 prizes.html 一致）
 export const PRIZE_CLAIM_DAYS = 30;          // 中奖后几天内要领取（后台没设定期限时用）
-export const PRIZE_AUTO_COMPLETE_DAYS = 14;  // 发货后几天自动完成
+export const PRIZE_AUTO_COMPLETE_DAYS = 7;   // 发货后几天自动完成（2026-12-04：14 → 7）
 export const PRIZE_REMIND_DAYS = 7;          // 期限前几天提醒
 export function prizeDeadline(p) {
   const end = toDate(p.expiresAt);
@@ -172,7 +172,7 @@ export function prizeDeadline(p) {
   const d = new Date(c); d.setDate(d.getDate() + PRIZE_CLAIM_DAYS); d.setHours(23, 59, 59, 0);
   return d;
 }
-export const AUTO_COMPLETE_DAYS = 14;   // 发货后几天没确认就自动完成（和 Apps Script 的 MS_AUTO_COMPLETE_DAYS 一致）
+export const AUTO_COMPLETE_DAYS = 7;    // 发货后几天没确认就自动完成（和后端 points.js 一致；2026-12-04：14 → 7）
 export const MY_STATES = [
   "Johor", "Kedah", "Kelantan", "Melaka", "Negeri Sembilan", "Pahang", "Perak", "Perlis",
   "Pulau Pinang", "Sabah", "Sarawak", "Selangor", "Terengganu",
